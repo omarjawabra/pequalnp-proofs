@@ -1,6 +1,19 @@
 # Nine-gate residual case
 
-## Checked circuit result
+## Main results
+
+[FourLift.lean](FourLift.lean) proves two sufficient conditions for a
+5 by 5 Boolean table to have a monotone AND/OR representation of
+at most **14 gates** on the one-hot promise.
+
+* `CircuitExtraction.sevenPins` applies to any fan-in-two circuit of
+  at most nine gates with at most seven reachable input pins. It imposes
+  no further restrictions on the table or the placement of NOT gates.
+* `CircuitExtraction.eightProfiles` applies whenever the number of
+  distinct rows plus the number of distinct columns is at most eight.
+  This condition uses only the table.
+
+## Circuit reduction
 
 [CircuitPruning.lean](CircuitPruning.lean) proves `CircuitExtraction.residual`.
 A 5 by 5 Boolean table has an AND/OR representation of at most **14 gates**
@@ -20,9 +33,66 @@ The theorem allows any number of NOT gates within the nine-gate budget.
 circuit with two NOTs, an ignored second NOT operand and an out-of-range
 read. The proof checks the example against all 25 promised inputs.
 
-The bound for arbitrary nine-gate circuits remains open here. Cases with
-more than seven reachable pins or without the stated subtable need further
-work. This result does not settle P versus NP.
+## Remaining cases
+
+[Remaining.lean](Remaining.lean) and [FourLift.lean](FourLift.lean)
+prove `CircuitExtraction.necessary`. A profile is the full Boolean
+vector of a row or column. Any counterexample to the 14-gate bound
+for nine-gate circuits must have at least nine profiles in total
+and at least eight reachable input pins. Its table must admit a
+normalized program of one of the following forms.
+
+| Distinct raw pins | Extra reads | Maximum NOT gates |
+| --- | --- | --- |
+| 8 | 0 | 2 |
+| 8 | 1 | 1 |
+| 9 | 0 | 1 |
+
+The normalized program may have fewer input pins than the original
+circuit because pruning can discard inputs.
+The proof uses a counting bound. Each unobserved row gives the same
+profile as every other unobserved row, and the same holds for columns.
+Thus the two profile counts sum to at most two plus the number of raw pins.
+
+These conditions are necessary for a counterexample. The general
+nine-gate bound remains open here. This work does not settle P versus NP.
+
+## Tables with at most three column or row profiles
+
+[ThreeColumns.lean](ThreeColumns.lean) proves `ThreeColumns.eitherSide`.
+Every 5 by 5 table with at most three distinct columns or at most three
+distinct rows has a monotone representation with at most **14 gates**.
+This bound is independent of the size and input support of any given circuit.
+
+On a 5 by 3 table, first compute the three pairwise ORs of column pins.
+Each row now takes one gate. A row with no ones uses the AND of two
+different row pins, which is always false on the promise. A full row
+uses its row pin alone. A row with one or two ones uses the AND of its
+row pin and the corresponding column signal. Four ORs combine the five
+terms, giving twelve gates in total. Preserve one representative of each
+column profile and add indices as needed to obtain exactly three. The
+relabeling lemma then accounts for the two remaining columns. Transposing
+the construction gives the row version.
+
+## Four row and four column profiles
+
+[FourUpper.lean](FourUpper.lean) gives a 12-gate circuit for every 4 by 4
+table with distinct rows. Each row is a four-bit mask. Empty, full and
+singleton masks require no preparatory ORs. For the other ten masks,
+[FourCatalog.lean](FourCatalog.lean) checks all 210 ways to select four.
+If fewer than four are needed, the proof pads the selection with extra
+masks and ensures that it includes the pair mask 3.
+
+For 209 selections, five shared ORs suffice. Four gates select the row
+terms and three ORs join them. [FourTerms.lean](FourTerms.lean) proves
+that the mask calculations agree with the circuit on all promised inputs.
+The remaining selection consists of the four three-element masks. After
+a row permutation this table tests inequality of two indices. An explicit
+11-gate circuit first ORs each row indicator with its corresponding
+column indicator, then tests whether two different indices are active.
+
+[FourLift.lean](FourLift.lean) selects one representative per row and
+column profile and lifts the 12-gate result to 14 gates on a 5 by 5 table.
 
 ## From circuits to programs
 
@@ -168,7 +238,7 @@ local modules, and reports axioms.
 Upstream definitions emit import and naming warnings.
 
 Optional regeneration uses Python 3.12 and a C++17 compiler. These commands
-rewrite tables.json, ResidualWitnesses.lean, ColumnBlock files and ColumnCatalog.lean.
+rewrite tables.json, ResidualWitnesses.lean, ColumnBlock files, ColumnCatalog.lean and FourCatalog.lean.
 
 ```sh
 python3 enumerate_tables.py
@@ -176,6 +246,7 @@ build=$(mktemp -d)
 c++ -std=c++17 -O3 -Wall -Wextra formulas.cpp -o "$build/formulas"
 python3 generate_proofs.py "$build/formulas"
 python3 generate_columns.py "$build/formulas"
+python3 generate_four.py
 ./verify.sh
 ```
 
