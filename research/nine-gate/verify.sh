@@ -11,7 +11,8 @@ lake env sh -ec '
   export LEAN_PATH="$build:$LEAN_PATH"
   for name in ResidualCore PackedProgram ResidualWordCoverage ResidualPool PoolTests ResidualOutputs Relabel ResidualWitnesses \
       ColumnCases ColumnReduction ColumnBlock00 ColumnBlock01 ColumnBlock02 ColumnBlock03 ColumnBlock04 ColumnBlock05 ColumnBlock06 ColumnBlock07 ColumnBlock08 ColumnBlock09 ColumnBlock10 ColumnBlock11 ColumnCatalog ColumnBound ColumnPolarity FirstBinding SingleBinding \
-      SecondBinding SecondActivation BindingResponse ComparablePrograms; do
+      SecondBinding SecondActivation BindingResponse ComparablePrograms \
+      RowActivation NotCut Orbit Ports Cross SilentPins MixedCell ExcludeOrbit ProgramCoverage SquareLift; do
     printf "Checking %s\n" "$name"
     lean --root="$work" -o "$build/$name.olean" "$work/$name.lean" > "$build/$name.log" 2>&1 || {
       cat "$build/$name.log"

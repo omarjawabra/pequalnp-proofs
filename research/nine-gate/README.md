@@ -1,33 +1,31 @@
 # Nine-gate residual case
 
-These local Lean modules study the 5 by 4 residual case for circuits with
-at most nine gates. They use the definitions in this repository and the
-pinned Lean 4.36.0 toolchain. The results are research in progress. They do
-not establish the universal nine-gate bound or settle P versus NP.
+## Checked result
 
-## What Lean checks
+[ProgramCoverage.lean](ProgramCoverage.lean) proves
+`ResidualProgramTables.programCoverage`. For a program in the seven-pin
+residual class with distinct rows and columns, its 5 by 4 table has an
+AND/OR representation of at most **13 gates** on the one-hot promise.
+[SquareLift.lean](SquareLift.lean) checks the corresponding **14-gate**
+bound after duplicating one column and permuting the rows and columns,
+including the transposed case.
 
-* ResidualCore.lean and PackedProgram.lean classify programs with at most
-  two units of sharing and prove that word substitution evaluates them
-  correctly, including shadowed names.
-* ResidualWordCoverage.lean proves that closure and the three output
-  obligations imply ResidualProgramTables.ProgramCoverage. Its inputs have
-  seven distinct free pins, at most one NOT and at most two units of sharing.
-* ResidualPool.lean proves closure of a concrete recursive enumeration.
-  PoolTests.lean checks the seven raw bit patterns against the grid and
-  tests repeated tags, including equal halves in a split.
-* ResidualOutputs.lean enumerates a finite set using the seven pins and
-  exact multiplicities of the two tags. It proves the reduction to this set.
-* ResidualWitnesses.lean proves an AND/OR circuit upper bound of 13 gates
-  for every one of the 100 listed representatives on the 5 by 4 one-hot
-  promise. The proof checks all 20 entries for each circuit. Three of the
-  witnesses use 13 gates. These are upper bounds only. Relabel.lean is
-  the upstream L_meta_25464 proof with narrower imports, used to extend
-  the bounds to row and column permutations.
+The hypotheses are explicit in `ResidualProgramTables.upper`. Each free
+pin occurs once and is labeled bijectively by one of four explicit row
+indicators and three explicit column indicators. The other row and column
+are implicit. Bindings are live, with at most two extra reads in total.
+There is at most one NOT gate. The grid must have distinct rows and
+distinct columns. The index restrictions are inherited from the circuit
+reduction. The gate bounds use the repository's `RepSizeAtMost` definition.
 
-## Comparable columns
+The result is specific to these programs. A general statement for all
+5 by 5 tables represented by arbitrary circuits of size at most nine
+requires additional reductions and proofs. This work does not settle
+P versus NP.
 
-ColumnBound.lean gives a second route to the same program coverage goal.
+## Structural proof
+
+[ColumnBound.lean](ColumnBound.lean) reduces the gate bound to two structural properties.
 If two distinct columns are pointwise ordered, permute them to positions
 0 and 1. The possible four-bit row masks then exclude precisely the
 patterns with low two bits 01. ColumnCases.lean proves that distinct rows
@@ -35,8 +33,8 @@ can be relabeled into a five-element sublist of the twelve remaining masks.
 
 ColumnCatalog.lean checks all 792 sublists. The twelve ColumnBlock modules
 supply circuits of at most 13 gates for 790 cases. The other two, 969590
-and 969639, are permutations of table 898915. This exception means only
-that the argument leaves it open. No lower bound is claimed for it.
+and 969639, are permutations of table 898915. No circuit lower bound is
+claimed for this exceptional table.
 
 ColumnCases.bound transports this classification to all grids with
 distinct rows and columns. ColumnCases.coverage reduces the remaining
@@ -57,26 +55,38 @@ it. This forces compatible responses when the second expression changes.
 Each binding accounts for at most one incomparable column. Three explicit
 columns therefore cannot all be incomparable with the implicit column.
 
-The remaining hypothesis for ColumnPolarity.coverage is exceptionalCase.
-It suffices to rule out a two-binding program in the orbit of 898915 or
-to supply an upper bound of 13 for that orbit.
+## Excluding the exceptional table
 
-## Open proof
+1. RowActivation.lean checks the same activation argument on the row
+   axis. Orbit.lean checks the possible placements of incomparable rows
+   and columns in table 898915. Its two axes each require two different
+   bindings to account for these placements.
+2. Ports.lean and Cross.lean align the two pairs with the first and
+   second bindings. The equalities at their intersections force the
+   specific entries in `Orbit.pattern`.
+3. SilentPins.lean and MixedCell.lean show that the intermediate signals
+   are both false at the critical cell. This identifies which changes
+   must be caused by direct inputs to the last expression.
+4. NotCut.lean separates inputs under the single NOT from all remaining
+   inputs. Its `oneFall` lemma rules out two decreases under explicit
+   monotonicity conditions on the four environments. ExcludeOrbit.lean
+   verifies those conditions and derives a contradiction.
+5. ProgramCoverage.lean discharges the last hypothesis of
+   `ColumnPolarity.coverage`. Its proof uses the 792 checked sublists
+   and does not require the Python enumeration or any assertion that
+   the 100 numerical representatives exhaust the program outputs.
 
-The remaining hypothesis of ResidualWitnesses.coverage is
+## Independent enumeration route
 
-```lean
-∀ z ∈ ResidualOutputs.outputs, ReadOnceTables.distinctTable (ReadOnceTables.table z) →
-  ResidualWitnesses.covered z
-```
-
-Lean has not verified that the list of representatives is exhaustive.
-The Python enumeration and its symmetry reduction supply evidence for
-this statement. They are outside the trusted proof. The next step is to
-certify membership in the permutation classes for every distinct output,
-using a checked, memoized enumeration or a certificate of pool closure.
-Direct kernel reduction of the full recursive Finsets is likely expensive.
-The broader nine-gate result remains open in this development.
+ResidualCore.lean defines expressions, live bindings and sharing.
+PackedProgram.lean checks word substitution, including shadowed names.
+ResidualWordCoverage.lean, ResidualPool.lean and ResidualOutputs.lean
+give a separate route through closure of a recursive pool. PoolTests.lean
+checks the seven raw patterns and repeated tags. ResidualWitnesses.lean
+checks all 100 concrete representatives, three with 13-gate witnesses.
+Relabel.lean adapts the upstream L_meta_25464 proof with narrower imports.
+The enumerator's claim of exhaustiveness remains computational evidence.
+The structural result above is independent of that claim.
 
 ## Numerical cross-check
 

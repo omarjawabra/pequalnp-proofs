@@ -26,7 +26,7 @@ theorem restOnly {v : Nat} {G E : Expression} {p : Nat}
     simp only [Program.free,Multiset.count_add] at single
     omega
 
-theorem restSign {v : Nat} {G E : Expression} {p : Nat} {x y : Fin 5 → Env}
+theorem restSign {v : Nat} {G E : Expression} {p : Nat} {ι : Type} {x y : ι → Env}
     (single : (tail v G E).free.count p = 1) (part : p ∈ occurrences G)
     (vary : changes (tail v G E).free p x y)
     (bad : ¬ Ordered (fun i => (tail v G E).eval (x i)) (fun i => (tail v G E).eval (y i)))
@@ -34,10 +34,10 @@ theorem restSign {v : Nat} {G E : Expression} {p : Nat} {x y : Fin 5 → Env}
     G.negations = 0 ∧ E.negations = 1 := by
   suffices E.negations ≠ 0 by omega
   intro pos
-  have eq (i : Fin 5) := restOnly single part (x := x i) (y := y i)
+  have eq (i : ι) := restOnly single part (x := x i) (y := y i)
     (fun q h => (vary i q h).2) (rfl : G.eval (y i) = _)
-  let H (i : Fin 5) (b : Bool) := E.eval (Function.update (x i) v b)
-  have inc (i : Fin 5) (b c : Bool) (h : b ≤ c) : H i b ≤ H i c := by
+  let H (i : ι) (b : Bool) := E.eval (Function.update (x i) v b)
+  have inc (i : ι) (b c : Bool) (h : b ≤ c) : H i b ≤ H i c := by
     apply mono E pos
     intro q _
     by_cases e : q = v <;> simp [e,h]
@@ -49,7 +49,7 @@ theorem restSign {v : Nat} {G E : Expression} {p : Nat} {x y : Fin 5 → Env}
   · left; intro i; exact (inc i _ _ (le i)).trans (eq i).le
   · right; intro i; exact (eq i).ge.trans (inc i _ _ (ge i))
 
-theorem lastUnate {v : Nat} {G E : Expression} {p : Nat} {x y : Fin 5 → Env}
+theorem lastUnate {v : Nat} {G E : Expression} {p : Nat} {ι : Type} {x y : ι → Env}
     (single : (tail v G E).free.count p = 1)
     (vary : changes (tail v G E).free p x y)
     (bad : ¬ Ordered (fun i => (tail v G E).eval (x i)) (fun i => (tail v G E).eval (y i))) :
