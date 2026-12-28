@@ -25,6 +25,31 @@ not establish the universal nine-gate bound or settle P versus NP.
   the upstream L_meta_25464 proof with narrower imports, used to extend
   the bounds to row and column permutations.
 
+## Comparable columns
+
+ColumnBound.lean gives a second route to the same program coverage goal.
+If two distinct columns are pointwise ordered, permute them to positions
+0 and 1. The possible four-bit row masks then exclude precisely the
+patterns with low two bits 01. ColumnCases.lean proves that distinct rows
+can be relabeled into a five-element sublist of the twelve remaining masks.
+
+ColumnCatalog.lean checks all 792 sublists. The twelve ColumnBlock modules
+supply circuits of at most 13 gates for 790 cases. The other two, 969590
+and 969639, are permutations of table 898915. This exception means only
+that the argument leaves it open. No lower bound is claimed for it.
+
+ColumnCases.bound transports this classification to all grids with
+distinct rows and columns. ColumnCases.coverage reduces the remaining
+structural work to proving that every relevant program gives a comparable
+pair of columns and avoids the exceptional class. These implications are
+checked. ColumnPolarity.lean, FirstBinding.lean and SingleBinding.lean establish
+the structural condition for zero or one binding. A column that is
+incomparable with the implicit column must activate the first expression
+on the implicit row. Two such columns that both use that expression would
+coincide. Thus at least two columns are comparable with the implicit one,
+which cannot happen in the exceptional class. The remaining structural
+case has two bindings.
+
 ## Open proof
 
 The remaining hypothesis of ResidualWitnesses.coverage is
@@ -74,13 +99,14 @@ local modules, and reports axioms.
 Upstream definitions emit import and naming warnings.
 
 Optional regeneration uses Python 3.12 and a C++17 compiler. These commands
-rewrite tables.json and ResidualWitnesses.lean.
+rewrite tables.json, ResidualWitnesses.lean, ColumnBlock files and ColumnCatalog.lean.
 
 ```sh
 python3 enumerate_tables.py
 build=$(mktemp -d)
 c++ -std=c++17 -O3 -Wall -Wextra formulas.cpp -o "$build/formulas"
 python3 generate_proofs.py "$build/formulas"
+python3 generate_columns.py "$build/formulas"
 ./verify.sh
 ```
 
