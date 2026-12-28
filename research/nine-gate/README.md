@@ -1,6 +1,59 @@
 # Nine-gate residual case
 
-## Checked result
+## Checked circuit result
+
+[CircuitPruning.lean](CircuitPruning.lean) proves `CircuitExtraction.residual`.
+A 5 by 5 Boolean table has an AND/OR representation of at most **14 gates**
+on the one-hot promise under the following hypotheses.
+
+* A circuit satisfying the repository's `FanInTwo` definition represents the
+  table with at most nine gates.
+* At most seven of the ten input pins are reachable from its output.
+  [CircuitBound.lean](CircuitBound.lean) defines `rawPins` by following
+  gate inputs backwards. NOT uses only its first operand. A reference to
+  a nonexistent wire contributes no input pin.
+* The table or its transpose contains a 5 by 4 subtable whose rows are
+  pairwise distinct and whose columns are pairwise distinct.
+
+The theorem allows any number of NOT gates within the nine-gate budget.
+[CircuitExample.lean](CircuitExample.lean) applies it to a nine-gate
+circuit with two NOTs, an ignored second NOT operand and an out-of-range
+read. The proof checks the example against all 25 promised inputs.
+
+The bound for arbitrary nine-gate circuits remains open here. Cases with
+more than seven reachable pins or without the stated subtable need further
+work. This result does not settle P versus NP.
+
+## From circuits to programs
+
+1. [GatePruning.lean](GatePruning.lean) and [CircuitPruning.lean](CircuitPruning.lean)
+   eliminate constant operands while keeping wire numbers fixed. An unused
+   gate can be replaced with a copy of input zero. The output of a circuit
+   with the required distinct profiles must vary.
+2. [CircuitExtraction.lean](CircuitExtraction.lean) works backwards from
+   the output. It drops unused gates, substitutes single-use wires and
+   introduces bindings for repeated uses. [WireSharing.lean](WireSharing.lean)
+   also replaces repeated raw inputs by live bindings. The number of
+   distinct raw pins plus extra reads plus NOT gates is at most the
+   circuit size plus one.
+3. [PinLabels.lean](PinLabels.lean) proves that the distinct profiles
+   require at least four row pins and three column pins. Seven pins
+   therefore force the exact split. It constructs labels and proves the
+   original table factors through a 5 by 4 program table.
+4. With no NOT gates the original circuit is already monotone. One NOT
+   leaves at most two extra reads, covered by the structural proof below.
+   Two or more NOTs leave at most one extra read.
+   [SingleUnrestricted.lean](SingleUnrestricted.lean) handles the latter
+   case for arbitrary negation placement. If the output depends on the
+   shared bit at the implicit row, every row responds in the same direction
+   or is constant in that bit. Otherwise every column incomparable with
+   the implicit column gives the same output vector. Distinctness allows
+   at most one such column.
+5. [CircuitBound.lean](CircuitBound.lean) combines these cases and uses
+   the one-hot relabeling lemma to duplicate a column. [SquareLift.lean](SquareLift.lean)
+   handles transposition.
+
+## Checked program result
 
 [ProgramCoverage.lean](ProgramCoverage.lean) proves
 `ResidualProgramTables.programCoverage`. For a program in the seven-pin
@@ -17,11 +70,6 @@ are implicit. Bindings are live, with at most two extra reads in total.
 There is at most one NOT gate. The grid must have distinct rows and
 distinct columns. The index restrictions are inherited from the circuit
 reduction. The gate bounds use the repository's `RepSizeAtMost` definition.
-
-The result is specific to these programs. A general statement for all
-5 by 5 tables represented by arbitrary circuits of size at most nine
-requires additional reductions and proofs. This work does not settle
-P versus NP.
 
 ## Structural proof
 
