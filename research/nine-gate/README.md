@@ -47,8 +47,19 @@ the structural condition for zero or one binding. A column that is
 incomparable with the implicit column must activate the first expression
 on the implicit row. Two such columns that both use that expression would
 coincide. Thus at least two columns are comparable with the implicit one,
-which cannot happen in the exceptional class. The remaining structural
-case has two bindings.
+which cannot happen in the exceptional class.
+
+For two bindings, ComparablePrograms.lean checks that a comparable pair
+always exists. An incomparable column must activate the first or the
+second expression on the implicit row. The final expression can read the
+first binding directly at most once if the second expression also reads
+it. This forces compatible responses when the second expression changes.
+Each binding accounts for at most one incomparable column. Three explicit
+columns therefore cannot all be incomparable with the implicit column.
+
+The remaining hypothesis for ColumnPolarity.coverage is exceptionalCase.
+It suffices to rule out a two-binding program in the orbit of 898915 or
+to supply an upper bound of 13 for that orbit.
 
 ## Open proof
 
